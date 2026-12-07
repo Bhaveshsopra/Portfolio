@@ -1,145 +1,255 @@
 'use strict';
 
-//Opening or closing side bar
+const menuToggle = document.querySelector('[data-menu-toggle]');
+const navigation = document.querySelector('#primary-navigation');
+const navigationLinks = document.querySelectorAll('[data-nav-link]');
 
-const elementToggleFunc = function (elem) { elem.classList.toggle("active"); }
-
-const sidebar = document.querySelector("[data-sidebar]");
-const sidebarBtn = document.querySelector("[data-sidebar-btn]");
-
-sidebarBtn.addEventListener("click", function() {elementToggleFunc(sidebar); })
-
-//Activating Filter Select and filtering options
-
-const select = document.querySelector('[data-select]');
-const selectItems = document.querySelectorAll('[data-select-item]');
-const selectValue = document.querySelector('[data-select-value]');
-const filterBtn = document.querySelectorAll('[data-filter-btn]');
-
-select.addEventListener('click', function () {elementToggleFunc(this); });
-
-for(let i = 0; i < selectItems.length; i++) {
-    selectItems[i].addEventListener('click', function() {
-
-        let selectedValue = this.innerText.toLowerCase();
-        selectValue.innerText = this.innerText;
-        elementToggleFunc(select);
-        filterFunc(selectedValue);
-
-    });
-}
-
-const filterItems = document.querySelectorAll('[data-filter-item]');
-
-const filterFunc = function (selectedValue) {
-    for(let i = 0; i < filterItems.length; i++) {
-        if(selectedValue == "all") {
-            filterItems[i].classList.add('active');
-        } else if (selectedValue == filterItems[i].dataset.category) {
-            filterItems[i].classList.add('active');
-        } else {
-            filterItems[i].classList.remove('active');
-        }
+const closeNavigation = function () {
+    if (!menuToggle || !navigation) {
+        return;
     }
-}
 
-//Enabling filter button for larger screens 
-
-let lastClickedBtn = filterBtn[0];
-
-for (let i = 0; i < filterBtn.length; i++) {
-    
-    filterBtn[i].addEventListener('click', function() {
-
-        let selectedValue = this.innerText.toLowerCase();
-        selectValue.innerText = this.innerText;
-        filterFunc(selectedValue);
-
-        lastClickedBtn.classList.remove('active');
-        this.classList.add('active');
-        lastClickedBtn = this;
-
-    })
-}
-
-// Contact form: sends the message to Gmail through FormSubmit
-
-const form = document.querySelector('[data-form]');
-const formInputs = document.querySelectorAll('[data-form-input]');
-const formBtn = document.querySelector('[data-form-btn]');
-const formStatus = document.querySelector('[data-form-status]');
-
-for (let i = 0; i < formInputs.length; i++) {
-    formInputs[i].addEventListener('input', function () {
-        if (form.checkValidity()) {
-            formBtn.removeAttribute('disabled');
-        } else {
-            formBtn.setAttribute('disabled', '');
-        }
-    });
-}
-
-const setStatus = function (text, type) {
-    formStatus.textContent = text;
-    formStatus.className = 'form-status ' + (type || '');
+    menuToggle.setAttribute('aria-expanded', 'false');
+    navigation.classList.remove('is-open');
 };
 
-form.addEventListener('submit', async function (event) {
-    event.preventDefault();
+if (menuToggle && navigation) {
+    menuToggle.addEventListener('click', function () {
+        const isExpanded = menuToggle.getAttribute('aria-expanded') !== 'true';
+        menuToggle.setAttribute('aria-expanded', String(isExpanded));
+        navigation.classList.toggle('is-open', isExpanded);
+    });
 
-    const label = formBtn.querySelector('span');
-    formBtn.setAttribute('disabled', '');
-    label.textContent = 'Sending...';
-    setStatus('', '');
-
-    try {
-        const response = await fetch(form.action.replace('formsubmit.co/', 'formsubmit.co/ajax/'), {
-            method: 'POST',
-            headers: { 'Accept': 'application/json' },
-            body: new FormData(form)
-        });
-        const result = await response.json();
-
-        if (response.ok && String(result.success) === 'true') {
-            setStatus('Thanks! Your message was sent. I will reply soon.', 'success');
-            form.reset();
-            label.textContent = 'Send Message';
-        } else {
-            throw new Error(result.message || 'Request failed');
+    navigation.addEventListener('click', function (event) {
+        if (event.target.closest('[data-nav-link]')) {
+            closeNavigation();
         }
-    } catch (error) {
-        setStatus('Could not send your message. Please email me directly at bhaveshsopra343@gmail.com.', 'error');
-        label.textContent = 'Send Message';
-        formBtn.removeAttribute('disabled');
-    }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true') {
+            closeNavigation();
+            menuToggle.focus();
+        }
+    });
+
+    document.addEventListener('click', function (event) {
+        if (
+            menuToggle.getAttribute('aria-expanded') === 'true' &&
+            !navigation.contains(event.target) &&
+            !menuToggle.contains(event.target)
+        ) {
+            closeNavigation();
+        }
+    });
+}
+
+const profileToggle = document.querySelector('[data-sidebar-btn]');
+const profileCard = document.querySelector('.profile-card');
+const profileLabel = document.querySelector('[data-profile-label]');
+
+if (profileToggle && profileCard) {
+    profileToggle.addEventListener('click', function () {
+        const isExpanded = profileToggle.getAttribute('aria-expanded') !== 'true';
+        profileToggle.setAttribute('aria-expanded', String(isExpanded));
+        profileCard.classList.toggle('is-open', isExpanded);
+        if (profileLabel) {
+            profileLabel.textContent = isExpanded ? 'Less about me' : 'More about me';
+        }
+    });
+}
+
+const filterButtons = document.querySelectorAll('[data-filter-btn]');
+const projectItems = document.querySelectorAll('[data-filter-item]');
+
+const filterProjects = function (category) {
+    projectItems.forEach(function (item) {
+        const isVisible = category === 'all' || item.dataset.category === category;
+        item.classList.toggle('active', isVisible);
+        if (isVisible) {
+            item.classList.add('is-visible');
+        }
+    });
+
+    filterButtons.forEach(function (button) {
+        const isSelected = button.dataset.filterCategory === category;
+        button.classList.toggle('active', isSelected);
+        button.setAttribute('aria-pressed', String(isSelected));
+    });
+};
+
+filterButtons.forEach(function (button) {
+    button.addEventListener('click', function () {
+        filterProjects(button.dataset.filterCategory);
+    });
 });
 
-// Enabling Page Navigation
+const skillsToggle = document.querySelector('[data-skills-toggle]');
+const skillsSection = document.querySelector('.skill');
+const extraSkills = document.querySelectorAll('.skill-extra');
+const extraSkillGroups = document.querySelectorAll('.skill-extra-group');
+const totalSkills = document.querySelectorAll('.skills-item').length;
 
-const navigationLinks = document.querySelectorAll('[data-nav-link]');
-const pages = document.querySelectorAll('[data-page]');
+if (skillsToggle && skillsSection) {
+    skillsToggle.addEventListener('click', function () {
+        const isExpanded = skillsToggle.getAttribute('aria-expanded') !== 'true';
+        skillsToggle.setAttribute('aria-expanded', String(isExpanded));
+        skillsSection.classList.toggle('is-expanded', isExpanded);
+        skillsToggle.querySelector('span:first-child').textContent = isExpanded
+            ? 'Show fewer skills'
+            : 'Show all ' + totalSkills + ' skills';
 
-const showPage = function (name) {
-    for (let i = 0; i < pages.length; i++) {
-        const match = pages[i].dataset.page === name;
-        pages[i].classList.toggle('active', match);
-    }
-    for (let i = 0; i < navigationLinks.length; i++) {
-        navigationLinks[i].classList.toggle('active', navigationLinks[i].textContent.trim().toLowerCase() === name);
-    }
-    window.scrollTo(0, 0);
-};
+        extraSkills.forEach(function (skill) {
+            skill.setAttribute('aria-hidden', String(!isExpanded));
+        });
 
-for (let i = 0; i < navigationLinks.length; i++) {
-    navigationLinks[i].addEventListener('click', function () {
-        const name = this.textContent.trim().toLowerCase();
-        showPage(name);
-        history.replaceState(null, '', '#' + name);
+        extraSkillGroups.forEach(function (group) {
+            group.setAttribute('aria-hidden', String(!isExpanded));
+        });
     });
 }
 
-// Open the page named in the URL (e.g. index.html#contact)
-const startPage = location.hash.replace('#', '');
-if (startPage && document.querySelector('[data-page="' + startPage + '"]')) {
-    showPage(startPage);
+const form = document.querySelector('[data-form]');
+const formButton = document.querySelector('[data-form-btn]');
+const formStatus = document.querySelector('[data-form-status]');
+let isSubmitting = false;
+
+const setFormStatus = function (message, type) {
+    if (!formStatus) {
+        return;
+    }
+
+    formStatus.textContent = message;
+    formStatus.className = 'form-status' + (type ? ' ' + type : '');
+};
+
+if (form && formButton) {
+    form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+
+        if (isSubmitting || !form.reportValidity()) {
+            return;
+        }
+
+        const honeypot = form.elements.namedItem('bot-field');
+        if (honeypot && honeypot.value) {
+            setFormStatus('Unable to submit this message. Please try again.', 'error');
+            return;
+        }
+
+        const submission = new URLSearchParams(new FormData(form)).toString();
+        isSubmitting = true;
+        const buttonLabel = formButton.querySelector('span:first-child');
+        const fields = form.querySelectorAll('input:not([type="hidden"]), textarea');
+
+        fields.forEach(function (field) {
+            field.disabled = true;
+        });
+        formButton.disabled = true;
+        formButton.setAttribute('aria-busy', 'true');
+        if (buttonLabel) {
+            buttonLabel.textContent = 'Sending…';
+        }
+        setFormStatus('Sending your message…', 'loading');
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: submission
+            });
+
+            if (!response.ok) {
+                throw new Error('Netlify Forms returned HTTP ' + response.status);
+            }
+
+            form.reset();
+            setFormStatus('Your message was submitted. Thank you — I’ll be in touch.', 'success');
+        } catch (error) {
+            console.error('Netlify form submission failed:', error);
+            setFormStatus(
+                'Your message could not be sent. Check that this site is deployed to Netlify and the contact form is enabled, or email bhaveshsopra9@gmail.com.',
+                'error'
+            );
+        } finally {
+            isSubmitting = false;
+            fields.forEach(function (field) {
+                field.disabled = false;
+            });
+            formButton.removeAttribute('aria-busy');
+            if (buttonLabel) {
+                buttonLabel.textContent = 'Send message';
+            }
+            formButton.disabled = false;
+        }
+    });
+}
+
+const sections = document.querySelectorAll('[data-page]');
+
+const setActiveNavigation = function (id) {
+    navigationLinks.forEach(function (link) {
+        const isActive = link.hash === '#' + id;
+        link.classList.toggle('active', isActive);
+
+        if (isActive) {
+            link.setAttribute('aria-current', 'location');
+        } else {
+            link.removeAttribute('aria-current');
+        }
+    });
+};
+
+navigationLinks.forEach(function (link) {
+    link.addEventListener('click', function () {
+        const id = link.hash.slice(1);
+        if (id) {
+            setActiveNavigation(id);
+        }
+    });
+});
+
+if ('IntersectionObserver' in window) {
+    const sectionObserver = new IntersectionObserver(function (entries) {
+        const visibleSections = entries.filter(function (entry) {
+            return entry.isIntersecting;
+        });
+
+        if (visibleSections.length) {
+            visibleSections.sort(function (a, b) {
+                return b.intersectionRatio - a.intersectionRatio;
+            });
+            setActiveNavigation(visibleSections[0].target.id);
+        }
+    }, {
+        rootMargin: '-24% 0px -58% 0px',
+        threshold: [0, .15, .35, .6]
+    });
+
+    sections.forEach(function (section) {
+        sectionObserver.observe(section);
+    });
+
+    const revealElements = document.querySelectorAll('[data-reveal]');
+    const revealObserver = new IntersectionObserver(function (entries, observer) {
+        entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, {
+        rootMargin: '0px 0px -8% 0px',
+        threshold: .12
+    });
+
+    document.documentElement.classList.add('js-enabled');
+    revealElements.forEach(function (element) {
+        revealObserver.observe(element);
+    });
+}
+
+const currentSection = window.location.hash.slice(1);
+if (currentSection && document.getElementById(currentSection)) {
+    setActiveNavigation(currentSection);
 }
